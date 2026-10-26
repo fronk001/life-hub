@@ -1,15 +1,17 @@
 rules_version = '2';
 
-// The database rules for Life Hub, the Mongolian app and the Gym app, which
-// share this Firebase project and account. Paste all of this into the Firebase console
-// (Firestore → Rules) and press Publish — see SETUP.md, and SYNC.md in the
-// Mongolian app's folder.
+// The database rules for Life Hub, the Mongolian app, the Gym app and the
+// portfolio, which share this Firebase project and account. Paste all of this into the
+// Firebase console (Firestore → Rules) and press Publish — see SETUP.md, SYNC.md in the
+// Mongolian app's folder, and CLOUD-ENGINE.md in the Portfolio tracker's.
 //
 // Each signed-in account can read and write only its own folders, and can
 // save only these documents in them:
 //   Life Hub     users/{its uid}/data/main and one document per year (2026, 2027, …)
 //   Mongolian    users/{its uid}/mongolian/main, items-0, items-1, … and one per year
 //   Gym          users/{its uid}/gym/main, one log per year (log-2026, …) and one per year
+//   Portfolio    users/{its uid}/portfolio/: read only. The tracker's cloud engine writes
+//                it with a service account, which these rules do not apply to (26 Oct 2026).
 // Everything else, including anyone not signed in, is refused.
 //
 // Reading checks the account only, never the document's name. The apps load
@@ -39,6 +41,11 @@ service cloud.firestore {
       allow write: if request.auth != null
                    && request.auth.uid == uid
                    && (doc == 'main' || doc.matches('log-[0-9]{4}') || doc.matches('[0-9]{4}'));
+    }
+    match /users/{uid}/portfolio/{doc} {
+      allow read: if request.auth != null
+                  && request.auth.uid == uid;
+      allow write: if false;
     }
   }
 }

@@ -267,7 +267,9 @@ the folder to the current window instead of opening a new one
   Mongolian app, which syncs through this same project and account since 28 Sep
   (`../mongolian`, its CLAUDE.md "Sync") — `users/{own uid}/mongolian/`, writing
   only `main|items-N|YYYY`; and for the Gym app (16 Oct) `users/{own uid}/gym/`,
-  writing only `main|log-YYYY|YYYY`. Both apps' rules live in this one file; a change to
+  writing only `main|log-YYYY|YYYY`; and since 26 Oct the Portfolio tracker's
+  `users/{own uid}/portfolio/`, **read only** — its cloud engine writes it with a service
+  account, which rules don't bind (`../Portfolio tracker/CLOUD-ENGINE.md`). All the apps' rules live in this one file; a change to
   either means Fred re-pastes the whole file, so **the file must always match
   what works in the console**.
 - **Reads must not check the document name.** Both apps listen to their whole
