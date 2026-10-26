@@ -8,13 +8,20 @@
 
 import { defaultPenalty } from './penalty.js';
 
-export const VERSION = 7;
+export const VERSION = 8;
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 export const GYM_LAUNCHER = {
   id: 'gym', label: 'Open Gym app', short: 'Open app', where: 'everywhere',
   url: 'https://fronk001.github.io/gym/', phoneUrl: 'x-safari-https://fronk001.github.io/gym/',
+};
+// The fast portfolio app (../portfolio-app): the tracker's figures, worked out
+// ahead, opening at once. The full Streamlit tracker, where trades, imports
+// and edits are made, is linked at the bottom of every screen there.
+export const PORTFOLIO_LAUNCHER = {
+  id: 'portfolio', label: 'Portfolio tracker', where: 'everywhere',
+  url: 'https://fronk001.github.io/portfolio-app/', phoneUrl: 'x-safari-https://fronk001.github.io/portfolio-app/',
 };
 export const GYM_FEATURED = {
   title: 'Gym, 4× a week',
@@ -81,6 +88,15 @@ const STEPS = {
     const gym = (s.habits || []).find((h) => h.id === 'gym');
     if (gym && !gym.launcherId) gym.launcherId = 'gym';
     if (gym && !gym.featured) gym.featured = { ...GYM_FEATURED };
+  },
+  // 26 Oct 2026, Fred: the Portfolio tracker button opens the fast app instead
+  // of the slow Streamlit copy (or the laptop-only one before 29 Sep); on the
+  // phone in Safari itself, like Mongolian's and Gym's.
+  8(s) {
+    const portfolio = (s.launchers || []).find((l) => l.id === 'portfolio');
+    if (portfolio && /^https:\/\/[^/]+\.streamlit\.app\/|^http:\/\/localhost:8510\//i.test(portfolio.url || '')) {
+      Object.assign(portfolio, { url: PORTFOLIO_LAUNCHER.url, phoneUrl: PORTFOLIO_LAUNCHER.phoneUrl, where: 'everywhere' });
+    }
   },
 };
 

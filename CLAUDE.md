@@ -116,7 +116,7 @@ it takes ~ms). All user text goes through `esc()`. State changes only via
 ## Data model (localStorage key `lifehub:v1`)
 
 `{ version, launchers, habits, rituals, goals, checks, runs }`
-- `version` — shape of the record (`core/migrate.js` VERSION, now 7).
+- `version` — shape of the record (`core/migrate.js` VERSION, now 8).
 - `checks['2026-10-01'].mn = true` — a habit tick on a logical day.
 - Habit `pastFreq: [{ until: Monday, freq }]` — quotas before a change (`freqOn`); a new
   quota counts from the Monday of the week it was set, earlier weeks keep theirs. Changing
@@ -203,14 +203,17 @@ per-document limits (1 MiB, 40k index entries) forever.
 | Mongolian app | `https://fronk001.github.io/mongolian/`; phone `x-safari-https://…` (opens real Safari, iOS 17+; migrate step 5, 16 Oct) | both |
 | Groceries | `claude://code/new?folder=…groceries-agent&q=/groceries-run` | laptop |
 | Numbers | `https://www.icloud.com/numbers/`; phone `numbers://` (**untested**) | both |
-| Portfolio tracker | hosted Streamlit copy `https://<app>.streamlit.app/?app=portfolio&window=last12` (address in seed.local.js; private, asks to sign in; keeps the query through sign-in) | both |
+| Portfolio tracker | the fast app `https://fronk001.github.io/portfolio-app/`; phone `x-safari-https://…` (migrate step 8, 26 Oct; `PORTFOLIO_LAUNCHER`) | both |
 | Wealth Excel | `ms-excel:ofe\|u\|https://d.docs.live.net/<cid>/Current%20Wealth%20Portfolio.xlsx` | both |
 
-The tracker link was `localhost:8510` until 29 Sep: that only answers while the
-tracker's `Start Portfolio Tracker.bat` runs, and Fred uses the hosted copy on both
-laptop and phone. Fred finds the hosted copy very slow (Streamlit Cloud: sleeps after
-12 h, reruns Python on every click) and asked about moving it to Firebase — a
-question for the tracker project (`~/Desktop/Portfolio tracker`), not this one.
+The tracker link was `localhost:8510` until 29 Sep (it only answers while the
+tracker's `Start Portfolio Tracker.bat` runs), then the hosted Streamlit copy, which
+Fred found very slow (it sleeps after 12 h and reruns Python on every click). Since
+26 Oct it opens the **fast app** (`~/Desktop/portfolio-app`): the tracker's figures,
+worked out ahead in the cloud, read from Firebase, opening at once. It only reads;
+logging a trade, imports and edits stay in the Streamlit tracker, linked at the
+bottom of every screen there, so the money review's "upload stock purchases" step
+is one tap further than before.
 
 Known limits of the Claude link: it pre-fills the prompt (Fred presses Enter) and
 always asks to confirm the folder. On Windows, if Claude is already open it may add
@@ -307,14 +310,15 @@ Life Hub is emerald. Its generator is `tools/jewel-icons/` (README inside: how t
 gem goes with which app); the other three repos ship that generator's output. A phone keeps the
 old icon until the home-screen shortcut is removed and added again.
 
-`src/portfolio/` (live at /life-hub/portfolio/) is the **Portfolio Tracker's home-screen launcher**: a
-tiny page (gold icon + manifest) that redirects to the tracker's Streamlit address when opened with
-`?launch`, and otherwise shows "Add to Home Screen" instructions. A `?launch` that is still the adding
-visit (a reload or restore in the same tab, or a hand-off to Safari under 30 s after the page stamped
-its address) does not redirect: Safari would otherwise save Streamlit's page and logo instead. It lives here because Streamlit Cloud
-puts its own logo on a shortcut and the tracker's repo is private, so it can't host a public page. Not
+`src/portfolio/` (live at /life-hub/portfolio/) was the **Portfolio Tracker's home-screen launcher**
+(24 Oct): a tiny page with the gold icon, because Streamlit Cloud puts its own logo on a shortcut and
+the tracker's repo is private, so it can't host a public page. Since 26 Oct it only sends every visit
+on to the fast app (`https://fronk001.github.io/portfolio-app/`), which has the same gold icon and
+installs by itself. Kept so shortcuts added from it (`…/portfolio/?launch=…`) still open: they now
+land on the fast app, in whatever window the shortcut opens (Safari, or its own web-app window with
+its own sign-in). The fast app's own icon is the better one: full screen, its own sign-in kept. Not
 part of the app: `sw.js` ignores `portfolio/` and `build.py` keeps it out of the offline copy (checked in
-`sw-check.html`). The page makes the tracker's address public (the tracker itself asks to sign in).
+`sw-check.html`).
 
 ## Offline copy + publishing (step 5)
 

@@ -62,3 +62,16 @@ test('step 7: Gym gets its own card and an Open app button, like Mongolian', () 
   const mine = migrate(state({ version: 6, habits: [{ id: 'gym', freq: { type: 'weekly', times: 4 }, featured: { title: 'Mine' } }] }));
   eq(mine.habits[0].featured, { title: 'Mine' }, 'a card already set stays');
 });
+
+test('step 8: the Portfolio tracker button opens the fast app, on the phone in Safari itself', () => {
+  const app = 'https://fronk001.github.io/portfolio-app/';
+  for (const url of ['https://portfolio-tracker-fronk.streamlit.app/?app=portfolio&window=last12', 'http://localhost:8510/?app=portfolio&window=last12']) {
+    const s = migrate(state({ version: 7, launchers: [{ id: 'portfolio', label: 'Portfolio tracker', url, where: 'laptop' }] }));
+    const l = s.launchers[0];
+    eq([l.label, l.url, l.phoneUrl, l.where], ['Portfolio tracker', app, `x-safari-${app}`, 'everywhere'], url);
+    eq(migrate(s), s, 'done once');
+  }
+  const other = migrate(state({ version: 7, launchers: [{ id: 'portfolio', url: 'https://other.test/' }, { id: 'mongolian', url: 'https://x.streamlit.app/' }] }));
+  eq(other.launchers.map((l) => [l.url, l.phoneUrl]), [['https://other.test/', undefined], ['https://x.streamlit.app/', undefined]],
+    'a button set some other way, and other buttons, stay');
+});
