@@ -107,3 +107,20 @@ test('step 9: riding and reading filled to quota up to 29 Nov, Mongolian twice a
   eq(s.checks['2026-10-07'].mn, true, 'Mongolian ticks stay');
   eq(migrate(s), s, 'done once');
 });
+
+test('step 10: a Mongolian quota Fred set himself (5× a week) also becomes 2× a week', () => {
+  const s = migrate(state({
+    version: 9,
+    habits: [{ id: 'mn', freq: { type: 'weekly', times: 5 }, pastFreq: [{ until: '2026-10-12', freq: { type: 'daily' } }],
+      featured: { title: 'Mongolian, 5 minutes', note: 'Goal: every day of 2026' } }],
+    goals: [
+      { id: 'a', level: 'week', period: '2026-W48', title: 'Mongolian 5 times', measure: { type: 'habit', habitId: 'mn', target: 5 } },
+      { id: 'b', level: 'month', period: '2026-11', title: 'Mongolian every day this month', measure: { type: 'habit', habitId: 'mn' } },
+      { id: 'c', level: 'week', period: '2026-W48', title: 'Gym 4 times', measure: { type: 'habit', habitId: 'gym' } },
+    ],
+  }));
+  const mn = s.habits[0];
+  eq([mn.freq, mn.pastFreq, mn.featured.title], [{ type: 'weekly', times: 2 }, undefined, 'Mongolian, 2× a week']);
+  eq(s.goals.map((g) => [g.title, g.measure.target]), [['Mongolian 2× a week', undefined], ['Mongolian 2× a week, all month', undefined], ['Gym 4 times', undefined]]);
+  eq(migrate(s), s, 'done once');
+});

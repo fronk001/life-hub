@@ -9,7 +9,7 @@
 import { addDays } from './dates.js';
 import { defaultPenalty } from './penalty.js';
 
-export const VERSION = 9;
+export const VERSION = 10;
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -135,19 +135,35 @@ const STEPS = {
       }
     }
     const mn = habit('mn');
-    if (mn && mn.freq.type === 'daily') {
-      mn.freq = { ...MONGOLIAN_HABIT.freq };
-      delete mn.pastFreq;
-      mn.sub = MONGOLIAN_HABIT.sub;
-      mn.featured = { ...MONGOLIAN_HABIT.featured };
-      for (const g of s.goals || []) {
-        if (!g.measure || g.measure.habitId !== 'mn') continue;
-        if (g.title === 'Mongolian every day') g.title = 'Mongolian 2× a week';
-        if (g.title === 'Mongolian every day this month') g.title = 'Mongolian 2× a week, all month';
-      }
-    }
+    if (mn && mn.freq.type === 'daily') mongolianTwiceAWeek(s);
+  },
+  // 30 Nov 2026, Fred: Mongolian still said 5× a week. He had set that quota
+  // himself before step 9, which only moved a daily one. Whatever it is now,
+  // it becomes 2× a week, counted that way from the start.
+  10(s) {
+    mongolianTwiceAWeek(s);
   },
 };
+
+// Mongolian twice a week, 30 minutes each, from the start (no pastFreq), and
+// goals that state the old quota say the new one. A Mongolian goal's own
+// target goes too: it follows the habit's 2 a week.
+function mongolianTwiceAWeek(s) {
+  const mn = (s.habits || []).find((h) => h.id === 'mn');
+  if (!mn) return;
+  mn.freq = { ...MONGOLIAN_HABIT.freq };
+  delete mn.pastFreq;
+  mn.sub = MONGOLIAN_HABIT.sub;
+  mn.featured = { ...MONGOLIAN_HABIT.featured };
+  for (const g of s.goals || []) {
+    if (!g.measure || g.measure.habitId !== 'mn') continue;
+    delete g.measure.target;
+    g.title = String(g.title || '')
+      .replace(/every day this month/i, '2× a week, all month')
+      .replace(/every day/i, '2× a week')
+      .replace(/\b\d+\s*(?:×|x|times)(?: (?:a|per) week)?/i, '2× a week');
+  }
+}
 
 export function migrate(state) {
   if (!state || (state.version || 1) >= VERSION) return state;
