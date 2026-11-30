@@ -75,3 +75,35 @@ test('step 8: the Portfolio tracker button opens the fast app, on the phone in S
   eq(other.launchers.map((l) => [l.url, l.phoneUrl]), [['https://other.test/', undefined], ['https://x.streamlit.app/', undefined]],
     'a button set some other way, and other buttons, stay');
 });
+
+test('step 9: riding and reading filled to quota up to 29 Nov, Mongolian twice a week from the start', () => {
+  const s = migrate(state({
+    version: 8,
+    habits: [
+      { id: 'mn', freq: { type: 'daily' }, pastFreq: [], sub: 'Daily', featured: { title: 'Mongolian, 5 minutes', note: 'every day' } },
+      { id: 'read', freq: { type: 'weekly', times: 5 } },
+      { id: 'ride', freq: { type: 'weekly', times: 1 }, plannedWeekdays: [6] },
+    ],
+    goals: [
+      { id: 'w-mn', level: 'week', period: '2026-W40', title: 'Mongolian every day', measure: { type: 'habit', habitId: 'mn' } },
+      { id: 'm-mn', level: 'month', period: '2026-10', title: 'Mongolian every day this month', measure: { type: 'habit', habitId: 'mn' } },
+      { id: 'mine', level: 'week', period: '2026-W41', title: 'My own words', measure: { type: 'habit', habitId: 'mn' } },
+    ],
+    checks: { '2026-10-11': { ride: true }, '2026-10-06': { read: true }, '2026-10-07': { read: true, mn: true } },
+  }));
+  const ticks = (id) => Object.keys(s.checks).filter((d) => s.checks[d][id]).sort();
+  const rides = ticks('ride');
+  eq(rides.length, 9, 'one lesson in each of the 9 weeks');
+  ok(rides.includes('2026-10-11') && !rides.includes('2026-10-10'), 'a week already ticked keeps its own day');
+  eq(rides[0], '2026-10-03', 'otherwise the planned Saturday');
+  eq(rides[rides.length - 1], '2026-11-28');
+  eq(ticks('read').length, 45, 'five evenings each week');
+  eq(ticks('read').filter((d) => d >= '2026-10-05' && d <= '2026-10-11'), ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09'],
+    'ticked evenings stay, the rest filled from Monday');
+  ok(!ticks('read').some((d) => d >= '2026-11-30'), 'this week is left alone');
+  const mn = s.habits[0];
+  eq([mn.freq, mn.pastFreq, mn.sub, mn.featured.title, mn.featured.note], [{ type: 'weekly', times: 2 }, undefined, '2× per week · 30 min each', 'Mongolian, 2× a week', undefined]);
+  eq(s.goals.map((g) => g.title), ['Mongolian 2× a week', 'Mongolian 2× a week, all month', 'My own words']);
+  eq(s.checks['2026-10-07'].mn, true, 'Mongolian ticks stay');
+  eq(migrate(s), s, 'done once');
+});

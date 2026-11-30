@@ -31,10 +31,12 @@ export async function buildDemo(today) {
 
   const r = rng(40);
   const tick = (d, id) => ((s.checks[d] = s.checks[d] || {})[id] = true);
-  const miss = addDays(today, -26); // one missed Mongolian day, a streak of 25 since
+  // Mongolian on Tuesdays and Saturdays; one missed session three weeks ago,
+  // so a streak of 2 weeks, and 3 once this week's second session is ticked.
+  const miss = addDays(weekStart(today), -3 * 7 + 5);
   for (let d = start; d < today; d = addDays(d, 1)) {
     const wd = weekday(d);
-    if (d !== miss) tick(d, 'mn');
+    if ([2, 6].includes(wd) && d !== miss) tick(d, 'mn');
     if ([1, 2, 4, 6].includes(wd) && r() > 0.12) tick(d, 'gym');
     if (![5, 6].includes(wd) && r() > 0.3) tick(d, 'read');
     if (wd === 6 && r() > 0.15) tick(d, 'ride');

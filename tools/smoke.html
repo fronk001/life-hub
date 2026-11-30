@@ -38,11 +38,11 @@ try {
   await until(() => $('.desk'), 'the dashboard');
 
   check('header shows the mockup date', text('h1') === 'Thursday, 1 October');
-  check('streak starts at 25', text('.streakbox .v') === '25 days');
+  check('streak starts at 2 weeks', text('.streakbox .v') === '2 weeks');
 
   $('.feature [data-act=habit]').click();
   check('Mongolian button flips to done', text('.feature [data-act=habit]') === 'Done for today');
-  check('streak goes to 26', text('.streakbox .v') === '26 days');
+  check('the second session this week makes it 3', text('.streakbox .v') === '3 weeks');
   check('today square is ticked too', $('.cell.today.done[data-id=mn]'));
   check('the tick is saved', saved().checks['2026-10-01'].mn === true);
 
@@ -118,7 +118,7 @@ try {
   await go(f, '../src/index.html?fake-sync=laptop&today=2026-10-01');
   await until(() => $('.desk') && $('.sync'), 'the laptop dashboard');
   check('laptop: its own data shows at once, with a red sign-in button top right',
-    $('.sync.red') && text('.sync') === 'Sign in to sync' && corner(f) && text('.streakbox .v') === '25 days');
+    $('.sync.red') && text('.sync') === 'Sign in to sync' && corner(f) && text('.streakbox .v') === '2 weeks');
   $('.sync').click();
   check('the button opens the sign-in form, which can be dismissed', visible(f, '.signin') && visible(f, '[data-f=cancel]'));
   signIn(f, 'wrong');
@@ -128,7 +128,7 @@ try {
   await until(() => !visible(f, '.signin') && $('.acct'), 'signed in');
   await until(() => server().main, 'the upload');
   check('signed in: the account line shows', text('.acct').startsWith(`Signed in as ${fred.email}`));
-  check('the first sign-in uploaded the laptop history', server()['2026'].checks['2026-09-30'].mn === true);
+  check('the first sign-in uploaded the laptop history', server()['2026'].checks['2026-09-29'].mn === true);
 
   await until(() => $('.sync.on'), 'the button turning green');
   check('in step: a green dot top right, no words', text('.sync') === '' && $('.sync').title === 'Synced' && corner(f));
@@ -221,7 +221,7 @@ try {
 
   $('[data-does=plan]').click();
   check('“Plan the days” lists the weekly habits, dressage on Saturday',
-    text('.sheet h1') === 'Plan the days' && all('.sheet .prow').length === 3 && $('.prow[data-id=ride] [data-wd="6"][aria-pressed=true]'));
+    text('.sheet h1') === 'Plan the days' && all('.sheet .prow').length === 4 && $('.prow[data-id=ride] [data-wd="6"][aria-pressed=true]'));
   $('.sheet [data-f=cancel]').click();
   check('Cancel changes nothing', !visible(f, '.sheet') && !ticked('plan'));
   $('[data-does=plan]').click();
@@ -286,7 +286,7 @@ try {
   const now = JSON.parse(f.contentWindow.localStorage.getItem('lifehub:dev'));
   const tracker = all('a[data-act=launch][data-ritual=money]').find((a) => a.textContent.includes('Portfolio tracker'));
   check('an older laptop record: new schedules, review buttons, and the tracker opens the fast app',
-    now.version === 8 && !!now.launchers.find((x) => x.id === 'gym') && !!now.penalty && !!now.habits.find((h) => h.id === 'mn').link && !!now.habits.find((h) => h.id === 'gym').link && text('.ritual:nth-child(1) .eyebrow') === 'Weekly · Monday' && now.rituals[2].steps[1].does === 'week-goals' &&
+    now.version === 9 && !!now.launchers.find((x) => x.id === 'gym') && !!now.penalty && !!now.habits.find((h) => h.id === 'mn').link && !!now.habits.find((h) => h.id === 'gym').link && text('.ritual:nth-child(1) .eyebrow') === 'Weekly · Monday' && now.rituals[2].steps[1].does === 'week-goals' &&
     tracker.getAttribute('href') === 'https://fronk001.github.io/portfolio-app/' && now.launchers.find((x) => x.id === 'portfolio').where === 'everywhere');
 } catch (e) {
   log.push({ name: e.message, ok: false });

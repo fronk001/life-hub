@@ -6,9 +6,10 @@
 // must be pure and idempotent: two devices doing it must agree, and a step
 // only touches what is still in its old shape. Bump VERSION with each step.
 
+import { addDays } from './dates.js';
 import { defaultPenalty } from './penalty.js';
 
-export const VERSION = 8;
+export const VERSION = 9;
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -29,6 +30,21 @@ export const GYM_FEATURED = {
   blurb: 'Legs, chest and shoulders, back and biceps, in turn. Tick your sets in the Gym app: this ticks itself.',
   doneLabel: 'Mark gym done',
 };
+// 30 Nov 2026, Fred: Mongolian twice a week, longer sessions, instead of
+// five minutes every day.
+export const MONGOLIAN_HABIT = {
+  freq: { type: 'weekly', times: 2 },
+  sub: '2× per week · 30 min each',
+  featured: {
+    title: 'Mongolian, 2× a week',
+    phoneTitle: 'Mongolian · 2× a week',
+    blurb: 'Two proper sessions a week, 30 minutes each. Open the app and settle in: a finished lesson ticks this by itself.',
+    doneLabel: 'Mark session done',
+  },
+};
+// The weeks Fred says he kept to riding and reading, which weren't all ticked:
+// Monday 28 September up to the week ending Sunday 29 November.
+const FILLED_WEEKS = { first: '2026-09-28', last: '2026-11-23' };
 
 // Which screen each weekly review step opens (the `does` a step can have).
 const REVIEW_DOES = { score: 'score', goals: 'week-goals', plan: 'plan', check: 'check-goals' };
@@ -96,6 +112,39 @@ const STEPS = {
     const portfolio = (s.launchers || []).find((l) => l.id === 'portfolio');
     if (portfolio && /^https:\/\/[^/]+\.streamlit\.app\/|^http:\/\/localhost:8510\//i.test(portfolio.url || '')) {
       Object.assign(portfolio, { url: PORTFOLIO_LAUNCHER.url, phoneUrl: PORTFOLIO_LAUNCHER.phoneUrl, where: 'everywhere' });
+    }
+  },
+  // 30 Nov 2026, Fred: he never missed a dressage lesson and kept to his
+  // reading, he just didn't tick them all, so every week up to now is filled
+  // to its quota (a lesson on the planned Saturday; reading on the first
+  // unticked evenings). And Mongolian becomes twice a week, longer sessions,
+  // counted that way from the start (no pastFreq): every day was the wrong
+  // target, not a target he fell short of.
+  9(s) {
+    s.checks = s.checks || {};
+    const tick = (day, id) => { (s.checks[day] = s.checks[day] || {})[id] = true; };
+    const habit = (id) => (s.habits || []).find((h) => h.id === id);
+    const ride = habit('ride');
+    const read = habit('read');
+    for (let w = FILLED_WEEKS.first; w <= FILLED_WEEKS.last; w = addDays(w, 7)) {
+      const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(w, i));
+      const done = (id) => days.filter((d) => s.checks[d] && s.checks[d][id]);
+      if (ride && !done('ride').length) tick(addDays(w, ((ride.plannedWeekdays || [6])[0]) - 1), 'ride');
+      if (read && read.freq.type === 'weekly') {
+        for (const d of days) if (done('read').length < read.freq.times && !(s.checks[d] && s.checks[d].read)) tick(d, 'read');
+      }
+    }
+    const mn = habit('mn');
+    if (mn && mn.freq.type === 'daily') {
+      mn.freq = { ...MONGOLIAN_HABIT.freq };
+      delete mn.pastFreq;
+      mn.sub = MONGOLIAN_HABIT.sub;
+      mn.featured = { ...MONGOLIAN_HABIT.featured };
+      for (const g of s.goals || []) {
+        if (!g.measure || g.measure.habitId !== 'mn') continue;
+        if (g.title === 'Mongolian every day') g.title = 'Mongolian 2× a week';
+        if (g.title === 'Mongolian every day this month') g.title = 'Mongolian 2× a week, all month';
+      }
     }
   },
 };
