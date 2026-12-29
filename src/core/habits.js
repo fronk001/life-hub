@@ -103,6 +103,14 @@ export function weekHistory(checks, habit, today, n = 4) {
   return out;
 }
 
+// The Monday of the first week there is anything to look back at: when the
+// first habit began (or was first ticked).
+export function firstWeek(state, today) {
+  const days = state.habits.map((h) => h.createdDay).filter(Boolean);
+  const first = [...(days.length ? days : Object.keys(state.checks)), today].sort()[0];
+  return weekStart(first);
+}
+
 // The weekdays a weekly habit is planned on (1 = Monday … 7 = Sunday), set in
 // the weekly review. The plan stays until the next review changes it.
 export const planned = (habit) => habit.plannedWeekdays || [];

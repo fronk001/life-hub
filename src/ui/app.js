@@ -1,6 +1,8 @@
 // Boot: draw from this device's data straight away, then keep the screen
 // current — ticks, other devices' changes, the day turning over.
 
+import { weekStart } from '../core/dates.js';
+import { firstWeek } from '../core/habits.js';
 import { owing } from '../core/penalty.js';
 import { reviewWeeks } from '../core/rituals.js';
 import { act, get, isDemo, load, subscribe, sync, today } from '../data/store.js';
@@ -13,7 +15,8 @@ const root = document.getElementById('app');
 const narrow = matchMedia('(max-width: 759px)');
 // A real phone (not a narrow laptop window): hides laptop-only launchers.
 const touchPhone = matchMedia('(hover: none) and (pointer: coarse)');
-const ui = { expanded: new Set(), syncOpen: false };
+// `week`: the Monday of the week being looked back at, null = now (past.js).
+const ui = { expanded: new Set(), syncOpen: false, week: null };
 let drawnDay = null;
 
 function render() {
@@ -28,11 +31,22 @@ function render() {
     return;
   }
   if (signInForced()) closeSignIn();
-  const ctx = { s, day: drawnDay, phone: touchPhone.matches, ui, footer: accountLine(st), sync: syncButton(st, ui.syncOpen) };
+  const ctx = { s, day: drawnDay, week: ui.week, phone: touchPhone.matches, ui, footer: accountLine(st), sync: syncButton(st, ui.syncOpen) };
   const phoneLayout = narrow.matches;
   root.className = phoneLayout ? 'is-phone' : 'is-desktop';
   root.innerHTML = (phoneLayout ? renderPhone(ctx) : renderDesktop(ctx)) +
     (isDemo ? '<div class="demo-badge">Demo data</div>' : '');
+}
+
+// Steps to another week, never past this one or before the first. The phone's
+// week screen can show this week too (yesterday's forgotten tick), so it only
+// closes on an empty `monday`.
+function showWeek(monday) {
+  const opening = !ui.week !== !monday;
+  const [first, last] = [firstWeek(get(), today()), weekStart(today())];
+  ui.week = !monday ? null : monday < first ? first : monday > last ? last : monday;
+  render();
+  if (opening && narrow.matches) scrollTo(0, 0);
 }
 
 function closeSyncCard() {
@@ -79,13 +93,24 @@ root.addEventListener('click', (e) => {
       break;
     case 'goal': {
       const v = prompt(`Progress for “${el.dataset.title}” (0–100)`, el.dataset.pct);
-      if (v !== null && v.trim() !== '' && Number.isFinite(Number(v))) act.setGoalPct(id, Number(v));
+      if (v !== null && v.trim() !== '' && Number.isFinite(Number(v))) {
+        if (el.dataset.day) act.setPastGoal(id, Number(v), el.dataset.day);
+        else act.setGoalPct(id, Number(v));
+      }
       break;
     }
-    case 'goal-plus': act.bumpGoal(id, 1); break;
+    case 'goal-plus':
+      if (el.dataset.day) act.setPastGoal(id, Number(el.dataset.n) + 1, el.dataset.day);
+      else act.bumpGoal(id, 1);
+      break;
+    case 'week': showWeek(el.dataset.week); break;
+    case 'past-run': act.togglePastRun(id, el.dataset.day); break;
     case 'goal-count': {
       const v = prompt(`How many so far for “${el.dataset.title}”?`, el.dataset.n);
-      if (v !== null && v.trim() !== '' && Number.isFinite(Number(v))) act.setGoalCount(id, Number(v));
+      if (v !== null && v.trim() !== '' && Number.isFinite(Number(v))) {
+        if (el.dataset.day) act.setPastGoal(id, Number(v), el.dataset.day);
+        else act.setGoalCount(id, Number(v));
+      }
       break;
     }
     case 'habits': editHabits(); break;

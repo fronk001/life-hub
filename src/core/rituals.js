@@ -136,6 +136,25 @@ export function history(r, runs, today, n = 8) {
   return out;
 }
 
+// The runs a finished week can be filled in for: every ritual whose window (or
+// due day) touches the week, once its due day has passed. `day` lies in the
+// run's period. A month's review shows in each week its window touches.
+export function weekRuns(state, monday, today) {
+  const out = [];
+  for (const r of state.rituals.filter((x) => !x.archived)) {
+    const sunday = addDays(monday, 6);
+    // A week can span two months; only one of them can have its window here.
+    for (const day of isMonthly(r) && monthKey(monday) !== monthKey(sunday) ? [monday, sunday] : [monday]) {
+      const due = dueDay(r, day);
+      const from = opensDay(r, day) || due;
+      if (from > sunday || due < monday || due >= today || !owed(r, due)) continue;
+      const run = runFor(state.runs, r, day);
+      out.push({ r, day, due, done: !!(run && run.done) });
+    }
+  }
+  return out;
+}
+
 export function lastRunDay(r, runs) {
   const days = Object.values(runs[r.id] || {}).filter((x) => x.done && x.doneDay).map((x) => x.doneDay);
   return days.length ? days.sort()[days.length - 1] : null;

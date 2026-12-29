@@ -82,6 +82,8 @@ export const act = {
   setStep: (ritualId, stepId, on) => commit((s) => A.setStep(s, ritualId, stepId, on, today(), Date.now())),
   startRitual: (ritualId) => commit((s) => A.startRitual(s, ritualId, today(), Date.now())),
   toggleRitualDone: (ritualId) => commit((s) => A.toggleRitualDone(s, ritualId, today(), Date.now())),
+  togglePastRun: (ritualId, day) => commit((s) => A.togglePastRun(s, ritualId, day)),
+  setPastGoal: (goalId, v, day) => commit((s) => A.setPastGoal(s, goalId, v, day)),
   setGoalPct: (goalId, pct) => commit((s) => A.setGoalPct(s, goalId, pct, today())),
   setGoalCount: (goalId, n) => commit((s) => A.setGoalCount(s, goalId, n, today())),
   bumpGoal: (goalId, delta) => commit((s) => A.bumpGoal(s, goalId, delta, today())),

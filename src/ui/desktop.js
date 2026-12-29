@@ -3,16 +3,15 @@
 
 import {
   addMonths, isoWeek, longLabel, monthKey, monthName, shortLabel, weekDays,
-  weekRangeLabel, weekdayName,
+  weekStart, weekdayName,
 } from '../core/dates.js';
-import { habitStreak, habitSub, isDone, todaySummary, weekCount, weekHistory, weeklyTarget } from '../core/habits.js';
+import { freqOn, freqText, habitStreak, habitSub, isDone, todaySummary, weekCount, weekHistory, weeklyTarget } from '../core/habits.js';
 import { activeRun, history, lastRunDay, nextDue, progress, status } from '../core/rituals.js';
 import { monthWins } from '../core/wins.js';
 import { goalCard } from './goals.js';
-import { CHECK, esc, launchLink, launcher, launcherVisible, plural } from './html.js';
+import { esc, launchLink, launcher, launcherVisible, plural } from './html.js';
 import { lunaCard } from './luna.js';
-import { APPS } from '../data/links.js';
-import { studied } from '../data/store.js';
+import { habitsIn, pastExtras, weekCells, weekNav } from './past.js';
 import { stepButton } from './steps.js';
 
 const days = (n, unit = 'day') => plural(n, unit);
@@ -37,40 +36,36 @@ function header(s, habits, featured, day) {
   </header>`;
 }
 
-function habitRow(s, h, day) {
-  const cells = weekDays(day).map((d) => {
-    if (d > day) return '<div class="cell future"></div>';
-    if (h.createdDay && d < h.createdDay) return '<div class="cell before"></div>';
-    const done = isDone(s.checks, d, h.id);
-    const where = done && studied(h.id, d) && h.link ? APPS[h.link.app] : '';
-    const app = where ? `, done in ${where}` : '';
-    return `<button class="cell${d === day ? ' today' : ''}${done ? ' done' : ''}" data-act="habit" data-id="${esc(h.id)}" data-day="${d}" aria-pressed="${done}" aria-label="${esc(h.name)}, ${longLabel(d)}${app}"${where ? ` title="Done in ${where}"` : ''}>${done ? CHECK : ''}</button>`;
-  }).join('');
-  const count = weekCount(s.checks, h, day);
-  const target = weeklyTarget(h, day);
-  const hist = weekHistory(s.checks, h, day).map((w) => (w.beforeStart
+// `monday`: the week shown, this one or a past one (ui.week).
+function habitRow(s, h, monday, day) {
+  const now = monday === weekStart(day);
+  const count = weekCount(s.checks, h, monday);
+  const target = weeklyTarget(h, monday);
+  const hist = weekHistory(s.checks, h, monday).map((w) => (w.beforeStart
     ? '<span class="chip none" title="Before Life Hub">—</span>'
     : `<span class="chip ${w.met ? 'full' : 'part'}">${w.count}/${w.target}</span>`)).join('');
   return `
     <div class="hgrid row">
-      <div><div class="hname">${esc(h.name)}</div><div class="hsub">${esc(habitSub(h))}</div></div>
-      ${cells}
+      <div><div class="hname">${esc(h.name)}</div><div class="hsub">${esc(now ? habitSub(h) : freqText(freqOn(h, monday)))}</div></div>
+      ${weekCells(s, h, monday, day)}
       <div class="wk${count >= target ? ' met' : ''}">${count} / ${target}</div>
       <div class="hist">${hist}</div>
     </div>`;
 }
 
-function habitsCard(s, habits, day) {
-  const heads = weekDays(day).map((d) => `<div class="c${d === day ? ' today-col' : ''}">${weekdayName(d)[0]}</div>`).join('');
+function habitsCard(s, habits, monday, day) {
+  const now = monday === weekStart(day);
+  const heads = weekDays(monday).map((d) => `<div class="c${d === day ? ' today-col' : ''}">${weekdayName(d)[0]}</div>`).join('');
   return `
   <section class="card habits">
     <div class="section-head">
-      <h2>Habits this week</h2>
-      <div class="muted">${weekRangeLabel(day)} · tap today’s square to check in</div>
-      <button class="btn text" data-act="habits">Edit habits</button>
+      <h2>${now ? 'Habits this week' : 'Looking back'}</h2>
+      ${weekNav(s, monday, day)}
+      ${now ? '<button class="btn text" data-act="habits">Edit habits</button>' : '<button class="btn text" data-act="week" data-week="">Back to this week</button>'}
     </div>
-    <div class="hgrid header"><div>Habit</div>${heads}<div class="r">Week</div><div class="hist-h">Last 4 weeks</div></div>
-    ${habits.map((h) => habitRow(s, h, day)).join('')}
+    <div class="hgrid header"><div>Habit</div>${heads}<div class="r">Week</div><div class="hist-h">${now ? 'Last 4 weeks' : '4 weeks before'}</div></div>
+    ${(now ? habits : habitsIn(habits, monday)).map((h) => habitRow(s, h, monday, day)).join('')}
+    ${now ? '' : pastExtras(s, monday, day)}
   </section>`;
 }
 
@@ -152,7 +147,7 @@ function winsFooter(s, day) {
   return `<section class="card wins"><h2>${monthName(prev)}, done</h2><div class="chips">${chips}</div></section>`;
 }
 
-export function renderDesktop({ s, day, phone, footer = '', sync = '' }) {
+export function renderDesktop({ s, day, week, phone, footer = '', sync = '' }) {
   const habits = s.habits.filter((h) => !h.archived);
   const featured = habits.filter((h) => h.featured);
   const rituals = s.rituals.filter((r) => !r.archived);
@@ -161,7 +156,7 @@ export function renderDesktop({ s, day, phone, footer = '', sync = '' }) {
     ${sync}
     ${header(s, habits, featured[0], day)}
     <div class="row1">
-      ${habitsCard(s, habits, day)}
+      ${habitsCard(s, habits, week || weekStart(day), day)}
       ${featured.length > 1 ? `<div class="features">${featured.map((h) => featureCard(s, h, day, phone)).join('')}</div>`
     : featured.map((h) => featureCard(s, h, day, phone)).join('')}
     </div>

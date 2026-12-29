@@ -271,6 +271,36 @@ try {
   $('.ph-ritual-body [data-does=plan]').click();
   check('and the editor fits the phone', visible(f, '.sheet') && $('.sheet-card').getBoundingClientRect().right <= 390);
 
+  // ---- looking back: past weeks, filled in ------------------------------
+  f.style.width = '1440px';
+  await go(f, '../src/index.html?demo&reset&today=2026-10-01');
+  await until(() => $('.desk'), 'the dashboard, to look back from');
+  check('this week: no way forward', $('[aria-label="Next week"]').disabled && !$('.past'));
+  $('[aria-label="Previous week"]').click();
+  check('one step back shows week 39 with its rituals and goals',
+    text('.wknav .lbl') === 'Week 39 · 21 Sep – 27 Sep' && $('.past [data-act=past-run]') && text('.habits h2') === 'Looking back');
+  const cell = () => $('.cell[data-id=read][data-day="2026-09-25"]');
+  const before = cell().classList.contains('done');
+  cell().click();
+  check('a square there flips, and the week stays on screen', cell().classList.contains('done') !== before &&
+    !!(saved().checks['2026-09-25'] || {}).read !== before && text('.wknav .lbl').startsWith('Week 39'));
+  const wasDone = $('.past [data-id=review]').getAttribute('aria-pressed');
+  $('.past [data-id=review]').click();
+  check('so does a ritual', $('.past [data-id=review]').getAttribute('aria-pressed') !== wasDone);
+  for (let i = 0; i < 30 && !$('[aria-label="Previous week"]').disabled; i += 1) $('[aria-label="Previous week"]').click();
+  check('it stops at the first week', text('.wknav .lbl').startsWith('Week 30'));
+  $('[data-act=week][data-week=""]').click();
+  check('and one tap comes back', text('.habits h2') === 'Habits this week');
+  f.style.width = '390px';
+  await go(f, '../src/index.html?demo&today=2026-10-01');
+  await until(() => $('.ph-links'), 'the phone layout again');
+  $('.ph-links [data-act=week]').click();
+  check('phone: past days open on this week', text('.ph .wknav .lbl').startsWith('Week 40') && !$('.past'));
+  $('[aria-label="Previous week"]').click();
+  check('phone: last week fits, squares and all', cell() && $('.past') && f.contentDocument.documentElement.scrollWidth <= 390);
+  $('[data-act=week][data-week=""]').click();
+  check('phone: back to today', $('.ph-feature') && !$('.wknav'));
+
   // ---- an older record on the laptop is upgraded as it loads -------------
   const old = saved();
   old.version = 1;

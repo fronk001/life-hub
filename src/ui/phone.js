@@ -2,12 +2,13 @@
 // top, any ritual that needs attention, then all rituals, the goals and
 // the week so far.
 
-import { shortLabel } from '../core/dates.js';
+import { shortLabel, weekStart } from '../core/dates.js';
 import { habitStreak, isDone, phoneHint, todaySummary, weekCount, weeklyTarget } from '../core/habits.js';
 import { activeRun, dueWords, minutesLeft, needsAttention, progress, status } from '../core/rituals.js';
 import { CHECK, esc, launchLink, launcher, launcherVisible } from './html.js';
 import { goalCard } from './goals.js';
 import { lunaCard } from './luna.js';
+import { phoneWeek } from './past.js';
 import { stepButton } from './steps.js';
 
 function headline({ done, total }) {
@@ -76,7 +77,8 @@ function ritualBanner(s, r, day, phone, open, calm = false) {
   </section>`;
 }
 
-export function renderPhone({ s, day, phone, ui, footer = '', sync = '' }) {
+export function renderPhone({ s, day, week, phone, ui, footer = '', sync = '' }) {
+  if (week) return phoneWeek({ s, day, week, footer, sync });
   const habits = s.habits.filter((h) => !h.archived);
   const featured = habits.filter((h) => h.featured);
   const rest = habits.filter((h) => !h.featured);
@@ -93,7 +95,10 @@ export function renderPhone({ s, day, phone, ui, footer = '', sync = '' }) {
     </div>
     ${featured.map((h) => featureCard(s, h, day, phone)).join('')}
     <div class="ph-list">${rest.map((h) => habitRow(s, h, day)).join('')}</div>
-    <button class="btn text ph-edit" data-act="habits">Edit habits</button>
+    <div class="ph-links">
+      <button class="btn text" data-act="week" data-week="${weekStart(day)}">Past days and weeks</button>
+      <button class="btn text" data-act="habits">Edit habits</button>
+    </div>
     ${urgent.map((r) => ritualBanner(s, r, day, phone, ui.expanded.has(r.id))).join('')}
     ${calm.length ? `<div class="ph-block"><div class="k">Rituals</div>${calm.map((r) => ritualBanner(s, r, day, phone, ui.expanded.has(r.id), true)).join('')}</div>` : ''}
     <div class="ph-block"><div class="k">What I’m working towards</div>${['week', 'month', 'year'].map((l) => goalCard(s, l, day)).join('')}</div>

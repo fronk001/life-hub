@@ -1,9 +1,9 @@
 // Every change the UI can make, as pure functions: (state, …args) -> new state.
 // Nothing here touches storage or the clock; callers pass `today` and `now`.
 
-import { weekStart } from './dates.js';
-import { periodOf } from './goals.js';
-import { activeDay, isComplete, periodKey } from './rituals.js';
+import { addDays, weekStart } from './dates.js';
+import { goalsFor, periodOf } from './goals.js';
+import { activeDay, dueDay, isComplete, periodKey, required } from './rituals.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -88,6 +88,27 @@ export function toggleRitualDone(state, ritualId, today, now) {
   return s;
 }
 
+// Filling in a past week: the run of the period containing `day`, done or not
+// done. When it really happened isn't known, so it's filed on its due day,
+// without a duration. Its required steps follow.
+export function togglePastRun(state, ritualId, day) {
+  const s = clone(state);
+  const ritual = find(s, ritualId);
+  const key = periodKey(ritual, day);
+  const mine = (s.runs[ritualId] = s.runs[ritualId] || {});
+  const run = (mine[key] = mine[key] || { steps: {} });
+  if (run.done) {
+    unfinish(run);
+    run.steps = {};
+  } else {
+    run.done = true;
+    run.doneDay = dueDay(ritual, day);
+    run.steps = run.steps || {};
+    for (const x of required(ritual)) run.steps[x.id] = true;
+  }
+  return s;
+}
+
 const clampPct = (pct) => Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
 const whole = (n, min = 0) => Math.max(min, Math.round(Number(n) || 0));
 
@@ -136,6 +157,15 @@ export function saveGoals(state, level, period, goals, day) {
   return s;
 }
 
+// Copies goals into a later period: counts back at 0, no log, ids derived
+// from the originals (two devices doing it agree).
+function copyGoals(s, goals, period) {
+  for (const x of goals) {
+    const m = x.measure.type === 'count' ? { ...x.measure, n: 0 } : { ...x.measure };
+    s.goals.push({ id: `${x.id}~${period}`, level: x.level, period, title: x.title, measure: m });
+  }
+}
+
 // The goal to change on `today`. A goal carried over from an earlier period
 // (goalsFor) belongs to that period: changing it there would rewrite last
 // week. So the earlier period's goals are first copied into this one, with
@@ -148,10 +178,7 @@ function ownGoal(s, goalId, today) {
   if (g.period === current) return g;
   const copyId = `${g.id}~${current}`;
   if (!s.goals.some((x) => x.level === g.level && x.period === current)) {
-    for (const x of s.goals.filter((y) => y.level === g.level && y.period === g.period && !y.archived)) {
-      const m = x.measure.type === 'count' ? { ...x.measure, n: 0 } : { ...x.measure };
-      s.goals.push({ id: `${x.id}~${current}`, level: x.level, period: current, title: x.title, measure: m });
-    }
+    copyGoals(s, s.goals.filter((y) => y.level === g.level && y.period === g.period && !y.archived), current);
   }
   return s.goals.find((x) => x.id === copyId);
 }
@@ -182,6 +209,21 @@ export function bumpGoal(state, goalId, delta, today) {
   if (!g || g.measure.type !== 'count') return state;
   const n = g.period === periodOf(g.level, today) ? whole(g.measure.n) : 0;
   return setGoalCount(state, goalId, n + delta, today);
+}
+
+// A week goal in a finished week (`day` lies in it): the percentage or the
+// count. The week after may be showing this one's goals, percentages
+// included, so it first gets its own copy: filling in one week must not
+// change the next.
+export function setPastGoal(state, goalId, v, day) {
+  const g = state.goals.find((x) => x.id === goalId);
+  if (!g) return state;
+  if (g.measure.type === 'count') return setGoalCount(state, goalId, v, day);
+  const s = clone(state);
+  const next = addDays(weekStart(day), 7);
+  const shown = goalsFor(s.goals, 'week', next);
+  if (shown.carriedFrom) copyGoals(s, shown.goals, periodOf('week', next));
+  return setGoalPct(s, goalId, v, day);
 }
 
 // ---- habits -----------------------------------------------------------------

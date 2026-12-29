@@ -96,6 +96,7 @@ src/data/    store.js (URL switches, picks backend, actions API), engine.js (loc
              seed.local.js (git-ignored!), seed.example.js (public fallback), demo.js
 src/ui/      app.js (boot, click delegation), desktop.js, phone.js, html.js,
              account.js (sign-in form, sync button, account line, new-device screen),
+             past.js (looking back: week arrows, past week's rituals + goals, phone week screen),
              steps.js (ritual checklists; the weekly review's step buttons),
              sheets.js (editors: goals, plan of days; outside #app like the sign-in form)
 src/app.css  all styling; tokens on :root copied from the mockup
@@ -294,6 +295,18 @@ the folder to the current window instead of opening a new one
 - A studied day can't be unticked (`toggleHabit(…, studied)`); desktop cells say "Done in the
   Mongolian app". No sync (local/dev/demo) = no link, ticks by hand as before.
 - Tests: `tests/links.test.js` (pretend server: `server.putApp(uid, 'mongolian', '2026', …)`).
+
+## Looking back (29 Dec 2026)
+
+- Fred can step through past weeks and fill them in: arrows in the laptop's habits card, "Past
+  days and weeks" on the phone (its own screen; it also shows this week, for yesterday's
+  forgotten tick). `ui/past.js`; the Monday shown is `ui.week` in app.js (null = now, never stored).
+- A past week shows habits, rituals and week goals. `weekRuns` (rituals.js) lists the runs whose
+  due day has passed; `togglePastRun` files one on its due day, without a duration.
+- `setPastGoal` first gives the next week its own copy of the goals when it was carrying them
+  over, so a percentage filled in for one week never changes the weeks after.
+- Unpaid weeks in Luna's jar recount by themselves; paid ones stay frozen. There is no
+  "sick week" exemption.
 
 ## Gym workouts tick the Gym habit (16 Oct)
 
